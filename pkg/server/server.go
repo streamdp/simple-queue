@@ -64,16 +64,19 @@ func (s *Server) dequeue() func(http.ResponseWriter, *http.Request) {
 			return
 		}
 
-		ctx := r.Context()
+		var (
+			value string
+			ok    bool
+		)
 
-		if timeout > 0 {
-			var cancel context.CancelFunc
-
-			ctx, cancel = context.WithTimeout(ctx, time.Duration(timeout)*time.Second)
+		if timeout == 0 {
+			value, ok = s.queue.Dequeue(v)
+		} else {
+			ctx, cancel := context.WithTimeout(r.Context(), time.Duration(timeout)*time.Second)
 			defer cancel()
-		}
 
-		value, ok := s.queue.Dequeue(ctx, v)
+			value, ok = s.queue.DequeueCtx(ctx, v)
+		}
 		if !ok {
 			_ = writeResponse(w, http.StatusNotFound, "")
 

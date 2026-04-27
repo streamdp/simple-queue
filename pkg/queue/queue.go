@@ -23,7 +23,18 @@ func (q *Queue) Enqueue(key string, val string) {
 	q.queue(key) <- val
 }
 
-func (q *Queue) Dequeue(ctx context.Context, key string) (string, bool) {
+func (q *Queue) Dequeue(key string) (string, bool) {
+	queue := q.queue(key)
+
+	select {
+	case v := <-queue:
+		return v, true
+	default:
+		return "", false
+	}
+}
+
+func (q *Queue) DequeueCtx(ctx context.Context, key string) (string, bool) {
 	queue := q.queue(key)
 
 	select {
